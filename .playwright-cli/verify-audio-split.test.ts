@@ -24,10 +24,10 @@ test('computeAudioLevels enforces 50% effects ducking whenever Music plays', () 
 });
 
 test('split sound button omits song title and configures endless looping MP3 playback', () => {
-  const trackRelPath = '/assets/aistudio/vidssave.com_lana_del_rey_-_cinnamon_girl__slowed___reverb__128KBPS_62fff343.mp3';
-  const diskPath = path.resolve(process.cwd(), 'public', trackRelPath.replace(/^\//, ''));
+  const trackRelPath = './src/assets/audio/cinnamon-girl.mp3';
+  const diskPath = path.resolve(process.cwd(), 'src/assets/audio/cinnamon-girl.mp3');
 
-  assert.ok(fs.existsSync(diskPath) && fs.statSync(diskPath).size > 100000, 'uploaded MP3 asset exists in public/');
+  assert.ok(fs.existsSync(diskPath) && fs.statSync(diskPath).size > 100000, 'song MP3 asset exists inside src/assets/audio/');
   assert.ok(html.includes('id="audio-split-group"'), 'split button container exists');
   assert.ok(html.includes('id="sfx-toggle"'), 'Effects half button exists');
   assert.ok(html.includes('id="music-toggle"'), 'Music half button exists');
