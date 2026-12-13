@@ -458,6 +458,70 @@
       stroke-linejoin: round;
     }
 
+    /* Unified two-half sound control: left half = Effects (wind & grass), right half = Music (Cinnamon Girl) */
+    .audio-split-group {
+      display: inline-flex;
+      align-items: stretch;
+      border: 1px solid rgba(235, 211, 168, 0.18);
+      border-radius: 3px;
+      background: rgba(4, 6, 16, 0.42);
+      overflow: hidden;
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .audio-split-half {
+      min-height: 44px;
+      padding: 10px 13px;
+      border: none;
+      background: transparent;
+      color: rgba(253, 248, 238, 0.72);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.22s ease, color 0.22s ease, opacity 0.25s ease;
+    }
+
+    .audio-split-half + .audio-split-half {
+      border-left: 1px solid rgba(235, 211, 168, 0.18);
+    }
+
+    .audio-split-half:hover {
+      background: rgba(16, 22, 48, 0.78);
+      color: var(--ivory);
+    }
+
+    .audio-split-half:focus-visible {
+      outline: 2px solid var(--champagne);
+      outline-offset: -2px;
+    }
+
+    .audio-split-half.active {
+      background: rgba(235, 211, 168, 0.14);
+      color: var(--champagne);
+    }
+
+    .audio-split-half.ducked {
+      color: rgba(244, 212, 152, 0.84);
+    }
+
+    .audio-split-half svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.55;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     /* Subtle brief orientation / discovery hint (fades away automatically after a few seconds) */
     #look-hint {
       position: fixed;
@@ -513,6 +577,18 @@
       .sky-btn svg {
         width: 13px;
         height: 13px;
+      }
+
+      .audio-split-half {
+        padding: 8px 10px;
+        font-size: 11px;
+        gap: 5px;
+        letter-spacing: 0.02em;
+      }
+
+      .audio-split-half svg {
+        width: 12.5px;
+        height: 12.5px;
       }
 
       #look-hint {
@@ -572,7 +648,7 @@
     }
   </style>
 </head>
-<body data-phase="opening" data-renderer="threejs" data-control-mode="drag" data-camera-yaw="0" data-camera-pitch="5" data-wind-strength="0.40" data-rustle-count="0" data-audio-spatial="hrtf" data-audio-speaker-unlocked="false" data-letter-visible="false" data-letter-open="false" data-letter-guide-visible="false">
+<body data-phase="opening" data-renderer="threejs" data-control-mode="drag" data-camera-yaw="0" data-camera-pitch="5" data-wind-strength="0.40" data-rustle-count="0" data-audio-spatial="hrtf" data-audio-speaker-unlocked="false" data-sfx-enabled="false" data-music-enabled="false" data-sfx-level="0" data-letter-visible="false" data-letter-open="false" data-letter-opened-once="false" data-letter-guide-visible="false">
   <canvas id="sky-canvas" data-testid="sky-canvas" aria-label="Interactive 360-degree nighttime meadow and endless photorealistic meteor shower"></canvas>
   <div id="message-scrim" aria-hidden="true"></div>
 
@@ -640,21 +716,48 @@
       <span id="gyro-label">360° Motion</span>
     </button>
 
-    <button
-      type="button"
-      id="audio-toggle"
-      class="sky-btn"
-      aria-label="Enable ambient sound"
-      aria-pressed="false"
-    >
-      <svg id="audio-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
-        <line x1="16" y1="9" x2="21" y2="15"></line>
-        <line x1="21" y1="9" x2="16" y2="15"></line>
-      </svg>
-      <span id="audio-label">Enable Sound</span>
-    </button>
+    <div class="audio-split-group" id="audio-split-group" role="group" aria-label="Sound controls">
+      <button
+        type="button"
+        id="sfx-toggle"
+        class="audio-split-half"
+        aria-label="Enable wind and grass effects"
+        aria-pressed="false"
+      >
+        <svg id="sfx-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+          <line x1="16" y1="9" x2="21" y2="15"></line>
+          <line x1="21" y1="9" x2="16" y2="15"></line>
+        </svg>
+        <span id="sfx-label">Effects</span>
+      </button>
+      <button
+        type="button"
+        id="music-toggle"
+        class="audio-split-half"
+        aria-label="Play music"
+        aria-pressed="false"
+      >
+        <svg id="music-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+        <span id="music-label">Music</span>
+      </button>
+    </div>
   </div>
+
+  <audio
+    id="bg-music-audio"
+    src="/assets/aistudio/vidssave.com_lana_del_rey_-_cinnamon_girl__slowed___reverb__128KBPS_62fff343.mp3"
+    loop
+    preload="auto"
+    playsinline
+    webkit-playsinline
+    hidden
+    aria-hidden="true"
+  ></audio>
 
   <script type="module">
     // =========================================================================
@@ -1042,6 +1145,13 @@
       return { visible, x, y, angleRad, angleDeg };
     }
 
+    // Pure audio mix rule: ambient effects run at 100% alone, and duck to 50% whenever Cinnamon Girl music is playing
+    function computeAudioLevels(sfxEnabled, musicEnabled) {
+      const sfxScale = !sfxEnabled ? 0 : (musicEnabled ? 0.5 : 1.0);
+      const musicScale = musicEnabled ? 1.0 : 0.0;
+      return { sfxScale, musicScale };
+    }
+
     // =========================================================================
     // LOAD THREE.JS FROM CDN (With graceful Canvas 2D fallback if offline/no WebGL)
     // =========================================================================
@@ -1068,9 +1178,11 @@
     const letterHotspotEl = document.getElementById('letter-hotspot');
     const letterGuideEl = document.getElementById('letter-guide');
     const letterGuideArrowEl = document.getElementById('letter-guide-arrow');
-    const audioToggleBtn = document.getElementById('audio-toggle');
-    const audioLabelEl = document.getElementById('audio-label');
-    const audioIconEl = document.getElementById('audio-icon');
+    const sfxToggleBtn = document.getElementById('sfx-toggle');
+    const sfxLabelEl = document.getElementById('sfx-label');
+    const sfxIconEl = document.getElementById('sfx-icon');
+    const musicToggleBtn = document.getElementById('music-toggle');
+    const musicLabelEl = document.getElementById('music-label');
     const gyroToggleBtn = document.getElementById('gyro-toggle');
     const gyroLabelEl = document.getElementById('gyro-label');
     const lookHintEl = document.getElementById('look-hint');
@@ -3611,34 +3723,67 @@
     }
 
     // =========================================================================
-    // 8. initializeAudio() — True 3D Spatial Nighttime Wind & Nearby Grass Rustling
-    //    Strictly natural environmental Foley: NO music, NO meteor/explosion SFX
+    // 8. initializeAudio() — Split Spatial Wind/Grass Effects + Endless Loop Music
+    //    Effects run at 100% alone, or duck smoothly to 50% while Music plays
     // =========================================================================
     function initializeAudio() {
       if (sceneState.audio) return sceneState.audio;
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const SFX_FULL_GAIN = 1.22;
+      const MUSIC_TRACK_SRC = '/assets/aistudio/vidssave.com_lana_del_rey_-_cinnamon_girl__slowed___reverb__128KBPS_62fff343.mp3';
+
       const engine = {
         ctx: null,
-        masterGain: null,
+        sfxBus: null,
         speakerPresenceEq: null,
         compressor: null,
+        musicAudioEl: null,
         silentAudioEl: null,
         silentAudioUrl: '',
         speakerUnlocked: false,
         spatialMode: 'hrtf', // 'hrtf' | 'stereo'
         windChannels: [],
         rustleBuffer: null,
+        sfxEnabled: false,
+        musicEnabled: false,
         enabled: false,
         initialized: false,
 
+        ensureMusicAudio() {
+          if (this.musicAudioEl) return this.musicAudioEl;
+          let el = document.getElementById('bg-music-audio');
+          if (!el) {
+            el = new Audio(MUSIC_TRACK_SRC);
+          }
+          el.loop = true;
+          el.preload = 'auto';
+          el.playsInline = true;
+          el.setAttribute('playsinline', '');
+          el.setAttribute('webkit-playsinline', '');
+          el.volume = 0.88;
+          if (!el._eternalLoopBound) {
+            el._eternalLoopBound = true;
+            // Fallback guard so the song always restarts seamlessly whenever it ends
+            el.addEventListener('ended', () => {
+              if (this.musicEnabled) {
+                el.currentTime = 0;
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              }
+            });
+          }
+          document.body.setAttribute('data-music-loop', el.loop ? 'true' : 'false');
+          this.musicAudioEl = el;
+          return el;
+        },
+
         // Build a valid tiny 100ms silent 16-bit PCM WAV Blob for iOS Safari Playback audio-session unlock
-        // so Web Audio plays clearly on built-in phone/laptop speakers even without headphones or with silent switch ON
         ensureSilentSpeakerAudio() {
           if (this.silentAudioEl) return this.silentAudioEl;
           try {
             const sampleRate = 8000;
-            const numSamples = 800; // 100ms
+            const numSamples = 800;
             const dataBytes = numSamples * 2;
             const wav = new ArrayBuffer(44 + dataBytes);
             const view = new DataView(wav);
@@ -3650,8 +3795,8 @@
             writeStr(8, 'WAVE');
             writeStr(12, 'fmt ');
             view.setUint32(16, 16, true);
-            view.setUint16(20, 1, true); // PCM
-            view.setUint16(22, 1, true); // mono
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
             view.setUint32(24, sampleRate, true);
             view.setUint32(28, sampleRate * 2, true);
             view.setUint16(32, 2, true);
@@ -3677,14 +3822,12 @@
         },
 
         unlockSpeakerPlayback() {
-          // 1. iOS 17+ Web AudioSession API: route to hardware Playback channel (plays on speakers even with mute switch ON)
           try {
             if (typeof navigator !== 'undefined' && navigator.audioSession) {
               navigator.audioSession.type = 'playback';
             }
           } catch (_) {}
 
-          // 2. HTMLMediaElement playback keep-alive: switches older iOS Safari & mobile browsers into Playback speaker mode
           const el = this.ensureSilentSpeakerAudio();
           if (el) {
             try {
@@ -3722,13 +3865,11 @@
               b0 = (b0 + 0.022 * w) / 1.022;
               data[i] = b0 * 2.4;
             } else {
-              // Crisp textured organic noise for delicate dry meadow grass blades
               b0 = 0.82 * b0 + w * 0.18;
               data[i] = (w - b0 * 0.55) * 0.48;
             }
           }
 
-          // Smooth loop-boundary crossfade (0.35s) so continuous wind NEVER clicks or seams
           const fadeSamples = Math.min(Math.floor(sr * 0.35), Math.floor(len * 0.15));
           for (let i = 0; i < fadeSamples; i++) {
             const frac = i / fadeSamples;
@@ -3781,33 +3922,33 @@
           const ctx = new AudioCtx();
           this.ctx = ctx;
 
-          const master = ctx.createGain();
-          master.gain.value = 0.0001;
+          // Independent bus for spatial ambient Effects (wind + grass rustle)
+          const sfxBus = ctx.createGain();
+          sfxBus.gain.value = 0.0001;
 
-          // Warm mid-presence EQ + gentle dynamics compressor so 3D spatial wind & grass rustling
-          // remain rich, clear, and naturally audible on phone/laptop built-in speakers without headphones
+          // Warm mid-presence EQ + gentle dynamics compressor for both speakers and headphones
           const speakerEq = ctx.createBiquadFilter();
           speakerEq.type = 'peaking';
           speakerEq.frequency.value = 720;
           speakerEq.Q.value = 0.85;
-          speakerEq.gain.value = 4.5;
+          speakerEq.gain.value = 4.0;
 
           const comp = typeof ctx.createDynamicsCompressor === 'function' ? ctx.createDynamicsCompressor() : null;
           if (comp) {
-            comp.threshold.value = -16;
+            comp.threshold.value = -12;
             comp.knee.value = 18;
-            comp.ratio.value = 3.2;
+            comp.ratio.value = 2.2;
             comp.attack.value = 0.015;
-            comp.release.value = 0.25;
-            master.connect(speakerEq);
+            comp.release.value = 0.28;
+            sfxBus.connect(speakerEq);
             speakerEq.connect(comp);
             comp.connect(ctx.destination);
           } else {
-            master.connect(speakerEq);
+            sfxBus.connect(speakerEq);
             speakerEq.connect(ctx.destination);
           }
 
-          this.masterGain = master;
+          this.sfxBus = sfxBus;
           this.speakerPresenceEq = speakerEq;
           this.compressor = comp;
 
@@ -3834,65 +3975,12 @@
           // Shared crisp grass-brush noise buffer for randomized interactive rustles
           this.rustleBuffer = this.createNaturalNoiseBuffer(ctx, 6.0, 'grass', 991827);
 
-          // 4 surrounding 3D spatial wind sources enveloping the open meadow from every direction
-          // Tuned for both headphones AND built-in mobile/laptop speakers
+          // 4 surrounding 3D spatial wind sources routed into sfxBus (automatically ducks 50% when music plays)
           const specs = [
-            {
-              role: 'upwind',
-              seed: 10131,
-              color: 'pink',
-              dur: 7.5,
-              filterType: 'bandpass',
-              baseFreq: 320,
-              gustFreq: 780,
-              Q: 0.68,
-              baseGain: 0.42,
-              gustGain: 0.64,
-              radius: 7.5,
-              height: 0.8
-            },
-            {
-              role: 'leftGrass',
-              seed: 20247,
-              color: 'grass',
-              dur: 6.4,
-              filterType: 'bandpass',
-              baseFreq: 1200,
-              gustFreq: 2400,
-              Q: 0.98,
-              baseGain: 0.14,
-              gustGain: 0.28,
-              radius: 5.2,
-              height: -0.6
-            },
-            {
-              role: 'rightGrass',
-              seed: 30389,
-              color: 'grass',
-              dur: 6.9,
-              filterType: 'bandpass',
-              baseFreq: 980,
-              gustFreq: 2100,
-              Q: 0.95,
-              baseGain: 0.14,
-              gustGain: 0.28,
-              radius: 5.4,
-              height: -0.6
-            },
-            {
-              role: 'downwindAir',
-              seed: 40511,
-              color: 'brown',
-              dur: 8.2,
-              filterType: 'lowpass',
-              baseFreq: 240,
-              gustFreq: 440,
-              Q: 0.6,
-              baseGain: 0.36,
-              gustGain: 0.32,
-              radius: 8.2,
-              height: 0.2
-            }
+            { role: 'upwind', seed: 10131, color: 'pink', dur: 7.5, filterType: 'bandpass', baseFreq: 320, gustFreq: 780, Q: 0.68, baseGain: 0.42, gustGain: 0.64, radius: 7.5, height: 0.8 },
+            { role: 'leftGrass', seed: 20247, color: 'grass', dur: 6.4, filterType: 'bandpass', baseFreq: 1200, gustFreq: 2400, Q: 0.98, baseGain: 0.14, gustGain: 0.28, radius: 5.2, height: -0.6 },
+            { role: 'rightGrass', seed: 30389, color: 'grass', dur: 6.9, filterType: 'bandpass', baseFreq: 980, gustFreq: 2100, Q: 0.95, baseGain: 0.14, gustGain: 0.28, radius: 5.4, height: -0.6 },
+            { role: 'downwindAir', seed: 40511, color: 'brown', dur: 8.2, filterType: 'lowpass', baseFreq: 240, gustFreq: 440, Q: 0.6, baseGain: 0.36, gustGain: 0.32, radius: 8.2, height: 0.2 }
           ];
 
           this.windChannels = [];
@@ -3910,7 +3998,6 @@
             filter.frequency.value = s.baseFreq;
             filter.Q.value = s.Q;
 
-            // Gentle warmth roll-off keeping night air silky on both speakers and headphones
             const airTone = ctx.createBiquadFilter();
             airTone.type = 'lowpass';
             airTone.frequency.value = s.color === 'grass' ? 4200 : 2200;
@@ -3925,9 +4012,8 @@
             filter.connect(airTone);
             airTone.connect(gain);
             gain.connect(spatial.node);
-            spatial.node.connect(master);
+            spatial.node.connect(sfxBus);
 
-            // Start each channel at a staggered offset so all 4 streams are acoustically independent
             src.start(now, (i * 1.37) % s.dur);
 
             this.windChannels.push({
@@ -3946,39 +4032,83 @@
           this.initialized = true;
         },
 
-        enable() {
-          if (!AudioCtx) return;
-          this.unlockSpeakerPlayback();
-          this.boot();
-          if (this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
+        syncAudioMix() {
+          const { sfxScale } = computeAudioLevels(this.sfxEnabled, this.musicEnabled);
+
+          if (this.ctx && this.sfxBus) {
+            const now = this.ctx.currentTime;
+            const sfxTarget = sfxScale > 0 ? SFX_FULL_GAIN * sfxScale : 0.0001;
+            this.sfxBus.gain.cancelScheduledValues(now);
+            this.sfxBus.gain.setValueAtTime(Math.max(this.sfxBus.gain.value, 0.0001), now);
+            this.sfxBus.gain.setTargetAtTime(sfxTarget, now, sfxScale > 0 ? 0.32 : 0.20);
           }
-          const now = this.ctx.currentTime;
-          this.masterGain.gain.cancelScheduledValues(now);
-          this.masterGain.gain.setValueAtTime(Math.max(this.masterGain.gain.value, 0.0001), now);
-          // Smooth, gradual fade-in of the surrounding meadow wind (clearly audible on speakers & headphones)
-          this.masterGain.gain.setTargetAtTime(1.22, now, 0.45);
-          this.enabled = true;
+
+          this.enabled = this.sfxEnabled || this.musicEnabled;
+          document.body.setAttribute('data-sfx-enabled', this.sfxEnabled ? 'true' : 'false');
+          document.body.setAttribute('data-music-enabled', this.musicEnabled ? 'true' : 'false');
+          document.body.setAttribute('data-sfx-level', String(sfxScale));
+
+          if (!this.sfxEnabled && this.silentAudioEl) {
+            try { this.silentAudioEl.pause(); } catch (_) {}
+          }
+        },
+
+        setSfxEnabled(next) {
+          if (!AudioCtx) return;
+          if (next) {
+            this.unlockSpeakerPlayback();
+            this.boot();
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          }
+          this.sfxEnabled = !!next;
+          this.syncAudioMix();
+        },
+
+        setMusicEnabled(next) {
+          const el = this.ensureMusicAudio();
+          if (next) {
+            try {
+              if (typeof navigator !== 'undefined' && navigator.audioSession) {
+                navigator.audioSession.type = 'playback';
+              }
+            } catch (_) {}
+            this.speakerUnlocked = true;
+            document.body.setAttribute('data-audio-speaker-unlocked', 'true');
+            el.loop = true;
+            el.volume = 0.88;
+            try {
+              const p = el.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (_) {}
+            this.musicEnabled = true;
+          } else {
+            this.musicEnabled = false;
+            try { el.pause(); } catch (_) {}
+          }
+          this.syncAudioMix();
+        },
+
+        enable() {
+          this.setSfxEnabled(true);
         },
 
         disable() {
+          this.sfxEnabled = false;
+          this.musicEnabled = false;
+          if (this.musicAudioEl) {
+            try { this.musicAudioEl.pause(); } catch (_) {}
+          }
           if (this.silentAudioEl) {
             try { this.silentAudioEl.pause(); } catch (_) {}
           }
-          if (!this.ctx || !this.masterGain) {
-            this.enabled = false;
-            return;
-          }
-          const now = this.ctx.currentTime;
-          this.masterGain.gain.cancelScheduledValues(now);
-          this.masterGain.gain.setValueAtTime(Math.max(this.masterGain.gain.value, 0.0001), now);
-          this.masterGain.gain.setTargetAtTime(0.0001, now, 0.22);
-          this.enabled = false;
+          this.syncAudioMix();
         },
 
         // Synchronize 3D AudioListener & surrounding wind sources smoothly with camera/gyroscope orientation
         syncSpatialWind(camFwd, camRight, camUp, windState, elapsedSec) {
-          if (!this.initialized || !this.ctx || !this.enabled) return;
+          if (!this.initialized || !this.ctx || !this.sfxEnabled) return;
           const ctx = this.ctx;
           const now = ctx.currentTime;
           const listener = ctx.listener;
@@ -4042,12 +4172,11 @@
 
         // Subtle, close-range 3D spatially positioned tall-grass movement / gentle footsteps
         playGrassRustle(directionSign, intensity, camFwd, camRight) {
-          if (!this.initialized || !this.ctx || !this.enabled || !this.rustleBuffer) return;
+          if (!this.initialized || !this.ctx || !this.sfxEnabled || !this.rustleBuffer) return;
           const ctx = this.ctx;
           const now = ctx.currentTime;
           if (ctx.state === 'suspended') return;
 
-          // Position sound 1.4m–2.8m away in the horizontal direction the viewer is turning toward
           const sideWeight = directionSign * (0.78 + Math.random() * 0.22);
           const fwdWeight = 0.22 + Math.random() * 0.48;
           let dx = camRight.x * sideWeight + camFwd.x * fwdWeight;
@@ -4057,16 +4186,15 @@
 
           const dist = 1.45 + Math.random() * 1.45;
           const rx = dx * dist;
-          const ry = -1.12 + (Math.random() - 0.5) * 0.22; // Tall meadow grass height near viewer
+          const ry = -1.12 + (Math.random() - 0.5) * 0.22;
           const rz = dz * dist;
 
           const spatial = this.createSpatialOut(ctx, rx, ry, rz, 1.5, 0.85);
           if (!spatial.isHrtf && spatial.node.pan) {
             spatial.node.pan.setValueAtTime(clamp(sideWeight * 0.85, -0.9, 0.9), now);
           }
-          spatial.node.connect(this.masterGain);
+          spatial.node.connect(this.sfxBus);
 
-          // 2–3 organic staggered tall-grass brush micro-gestures (like quiet movement through grass)
           const steps = Math.random() < 0.45 ? 3 : 2;
           let cursor = now + 0.02;
 
@@ -4080,14 +4208,12 @@
             src.buffer = this.rustleBuffer;
             src.playbackRate.value = 0.84 + Math.random() * 0.36;
 
-            // Layer A: Delicate dry grass-blade parting shimmer (1.6 - 3.3 kHz)
             const bpHigh = ctx.createBiquadFilter();
             bpHigh.type = 'bandpass';
             bpHigh.frequency.setValueAtTime(1650 + Math.random() * 1450, cursor);
             bpHigh.frequency.exponentialRampToValueAtTime(1250 + Math.random() * 900, cursor + dur);
             bpHigh.Q.value = 1.45 + Math.random() * 0.9;
 
-            // Layer B: Soft stalk/footstep brushing warmth (540 - 980 Hz)
             const bpMid = ctx.createBiquadFilter();
             bpMid.type = 'bandpass';
             bpMid.frequency.value = 560 + Math.random() * 420;
@@ -4119,7 +4245,6 @@
             cursor += 0.115 + Math.random() * 0.135;
           }
 
-          // Cleanly release temporary spatial panner node after gesture completes
           const cleanupMs = Math.ceil((cursor - now + 0.6) * 1000);
           window.setTimeout(() => {
             try { spatial.node.disconnect(); } catch (_) {}
@@ -4132,24 +4257,36 @@
     }
 
     function updateAudioButtonUI() {
-      const enabled = !!(sceneState.audio && sceneState.audio.enabled);
-      audioToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-      audioToggleBtn.setAttribute('aria-label', enabled ? 'Mute ambient sound' : 'Enable ambient sound');
-      if (enabled) {
-        audioToggleBtn.classList.add('quiet');
-        audioLabelEl.textContent = 'Sound On';
-        audioIconEl.innerHTML =
+      const sfxOn = !!(sceneState.audio && sceneState.audio.sfxEnabled);
+      const musicOn = !!(sceneState.audio && sceneState.audio.musicEnabled);
+
+      sfxToggleBtn.setAttribute('aria-pressed', sfxOn ? 'true' : 'false');
+      sfxToggleBtn.setAttribute(
+        'aria-label',
+        sfxOn
+          ? (musicOn ? 'Mute wind and grass effects (currently at 50%)' : 'Mute wind and grass effects')
+          : 'Enable wind and grass effects'
+      );
+      sfxToggleBtn.classList.toggle('active', sfxOn);
+      sfxToggleBtn.classList.toggle('ducked', sfxOn && musicOn);
+      sfxLabelEl.textContent = sfxOn && musicOn ? 'Effects 50%' : 'Effects';
+
+      if (sfxOn) {
+        sfxIconEl.innerHTML =
           '<path d="M11 5L6 9H3v6h3l5 4V5z"></path>' +
           '<path d="M15.5 8.5a5 5 0 0 1 0 7"></path>' +
-          '<path d="M18.5 5.5a9 9 0 0 1 0 13"></path>';
+          (musicOn ? '' : '<path d="M18.5 5.5a9 9 0 0 1 0 13"></path>');
       } else {
-        audioToggleBtn.classList.remove('quiet');
-        audioLabelEl.textContent = 'Enable Sound';
-        audioIconEl.innerHTML =
+        sfxIconEl.innerHTML =
           '<path d="M11 5L6 9H3v6h3l5 4V5z"></path>' +
           '<line x1="16" y1="9" x2="21" y2="15"></line>' +
           '<line x1="21" y1="9" x2="16" y2="15"></line>';
       }
+
+      musicToggleBtn.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
+      musicToggleBtn.setAttribute('aria-label', musicOn ? 'Pause music' : 'Play music');
+      musicToggleBtn.classList.toggle('active', musicOn);
+      musicLabelEl.textContent = 'Music';
     }
 
     // =========================================================================
@@ -4593,7 +4730,7 @@
         if (rustle.triggered) {
           sceneState.rustleCount++;
           document.body.setAttribute('data-rustle-count', String(sceneState.rustleCount));
-          if (sceneState.audio && sceneState.audio.enabled) {
+          if (sceneState.audio && sceneState.audio.sfxEnabled) {
             _vFwd.set(0, 0, -1).applyQuaternion(sceneState.camQuat);
             _vRight.set(1, 0, 0).applyQuaternion(sceneState.camQuat);
             sceneState.audio.playGrassRustle(rustle.directionSign, rustle.intensity, _vFwd, _vRight);
@@ -4604,7 +4741,7 @@
       sceneState.hasPrevCamYaw = true;
 
       // Sync 3D spatial wind audio listener & surrounding wind sources to camera quaternion
-      if (sceneState.audio && sceneState.audio.enabled) {
+      if (sceneState.audio && sceneState.audio.sfxEnabled) {
         _vFwd.set(0, 0, -1).applyQuaternion(sceneState.camQuat);
         _vRight.set(1, 0, 0).applyQuaternion(sceneState.camQuat);
         _vUp.set(0, 1, 0).applyQuaternion(sceneState.camQuat);
@@ -5329,11 +5466,17 @@
     // =========================================================================
     // INTERACTION, TOUCH-DRAG 360° FALLBACK, LETTER OPEN/CLOSE & LIFECYCLE
     // =========================================================================
-    audioToggleBtn.addEventListener('click', function (e) {
+    sfxToggleBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       const audio = initializeAudio();
-      if (audio.enabled) audio.disable();
-      else audio.enable();
+      audio.setSfxEnabled(!audio.sfxEnabled);
+      updateAudioButtonUI();
+    });
+
+    musicToggleBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const audio = initializeAudio();
+      audio.setMusicEnabled(!audio.musicEnabled);
       updateAudioButtonUI();
     });
 
@@ -5482,14 +5625,19 @@
       animate(performance.now());
     });
 
-    // Re-resume speaker audio cleanly when returning to the tab on mobile Safari / Chrome
+    // Re-resume speaker audio & looping music cleanly when returning to the tab on mobile Safari / Chrome
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && sceneState.audio && sceneState.audio.enabled) {
-        if (sceneState.audio.ctx && sceneState.audio.ctx.state === 'suspended') {
-          sceneState.audio.ctx.resume().catch(() => {});
+        if (sceneState.audio.sfxEnabled) {
+          if (sceneState.audio.ctx && sceneState.audio.ctx.state === 'suspended') {
+            sceneState.audio.ctx.resume().catch(() => {});
+          }
+          if (sceneState.audio.silentAudioEl && sceneState.audio.silentAudioEl.paused) {
+            try { sceneState.audio.silentAudioEl.play().catch(() => {}); } catch (_) {}
+          }
         }
-        if (sceneState.audio.silentAudioEl && sceneState.audio.silentAudioEl.paused) {
-          try { sceneState.audio.silentAudioEl.play().catch(() => {}); } catch (_) {}
+        if (sceneState.audio.musicEnabled && sceneState.audio.musicAudioEl && sceneState.audio.musicAudioEl.paused) {
+          try { sceneState.audio.musicAudioEl.play().catch(() => {}); } catch (_) {}
         }
       }
     });
